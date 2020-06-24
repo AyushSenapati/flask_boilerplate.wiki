@@ -4,3 +4,43 @@ Being a lazy dev, I always want maximum result by writing less code. So while pr
 I made it public hoping someone could get benefited out of it and if more people start using it and try to fit it in their specific need, they might encounter new challenges, which could help in generalising this boilerplate.
 
 
+## Project dir structure
+By following this dir structure, all the apps belong to a project can be managed in a single repo.
+```
+flask_boilerplate/
+|--- demo/
+|--- app_1/
+|--- app_2/
+...
+```
+`flask_boilerplate` is the root dir of the project, which should contain the applications belong to the project but those apps are completely different, meaning those apps should not interact with each other. Each of these apps can follow monolith or micro services pattern.  
+
+Each app should adhere to following dir structure:
+```
+demo/
+|--- deployment/
+|    |--- .env
+|    |--- docker-compose.yml
+|
+|--- services/
+     |--- svc_1
+     |--- svc_2
+     ...
+```
+`deployment/` dir contains _docker-compose_ file which would start all the services present in _services_ dir.  
+`services/` contains all the services required by that application.  
+**Ex:**  
+In case of monolith: api, postgres, redis etc.  
+In case of micro services: api can be divided into its services like usr_mgmt_svc, gateway_svc, proj_mgmt_svc, postgres, redis etc.  
+**NOTE:** As these services would run in their respective containers, their code base can't be shared. So those services need to communicate through some sort of IPC. That may be simple REST API call, RPC or via messaging using MQ.  
+
+Now each service should adhere to following dir structure:
+```
+svc/
+|--- data/
+|--- infra/
+|--- src/
+```
+`data/` acts as temp or persistent storage which is required by the app run. Volume can be mount in this dir for persistent storage. For instance for service Postgres, one can attach a volume to the data dir, where all the Postgres DB content would reside.  
+`infra/` contains the files which are required the run the particular service in a container. For example dockerfile, entrypoint script, gunicorn config etc.  
+`src/` contains the actual source code for that service. For services like postgres, redis where docker images are directly used to start the service, this dir can be left empty.
