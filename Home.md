@@ -44,3 +44,50 @@ svc/
 `data/` acts as temp or persistent storage which is required by the app run. Volume can be mount in this dir for persistent storage. For instance for service Postgres, one can attach a volume to the data dir, where all the Postgres DB content would reside.  
 `infra/` contains the files which are required the run the particular service in a container. For example dockerfile, entrypoint script, gunicorn config etc.  
 `src/` contains the actual source code for that service. For services like postgres, redis where docker images are directly used to start the service, this dir can be left empty.
+
+## How the Flask app is structured
+If the above `src/` contains Flask app, then that should follow below dir structure.
+```
+src/
+|--- app/
+|--- migrations/
+|--- manage.py
+|--- requirements.txt
+```
+`migrations/` contains the Sqlalchemy migration scripts.  
+`manage.py` is used to manage the Flask app. For example this file can be used to create custom cli commands to managing databases, seeding databases, running flask application or running unit tests etc.  
+`requirements.txt` is the PIP requirements file. One can also create requirements dir and create multiple requirement files under that dir for different environments like req-base, req-dev, req-prod etc.  
+`app/` contains the Flask application. It contains following files/dirs:  
+`app/settings/` contains all the settings required for the Flask app. ex: logger, DB, JWT etc.  
+`app/__init__.py` contains the factory method to create an Flask app instance with given environment.  
+`app/services/` contains the services of the Flask app. If it is a monolith app, this dir could possibly contain services like user management, project/task management etc.  
+`app/bootstrap_service.py` is provided to scaffold services like below:  
+```
+$ python bootstrap_service.py
+Service Name: test
+About to create a service with name: service_test
+Confirm? (y/N): y
+        services/service_test/controllers/ created.
+        services/service_test/models/ created.
+        services/service_test/tests/ created.
+        services/service_test/custom_exceptions/ created.
+        services/service_test/__init__.py created
+        services/service_test/urls.py created
+NOTE: Add the service: 'service_test' to the INSTALLED_SERVICES in the settings file
+```
+As mentioned in the output, you need to add the created service name to the INSTALLED_SERVICES list present in the `base.py` module inside the `settings/` dir. It will automatically register the service blueprint to the Flask app.  
+Now you can add controllers for the service and list the routes in `urls.py` module.  
+
+Below command will show all the routes registered to the Flask application.
+```
+$ python manage.py routes
+```
+
+## How to build and run the containers?
+Well, the provided docker-compose.yml file has made it fairly easy to build and run the docker containers with just one command.
+```
+$ docker-compose up --build <svc-name>
+```
+It will build the containers and start them after the build.  
+`-d` [Optional] flag can be provided to run the containers in daemon mode.  
+`svc-name` [Optional] service name(s) mentioned in the docker-compose.yml file can be provided to build/start that particular service. This is completely optional. If this is not provided, docker-compose will start all the listed services in the YML file.
